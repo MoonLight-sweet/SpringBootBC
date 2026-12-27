@@ -99,8 +99,12 @@ public class AnalysisService {
                 return toVO(analysis);
             });
         } catch (Exception e) {
-            setAnalysisStatus(questionId, 3);
-            saveRecord(questionId, prompt, response, 0, e.getMessage());
+            String failedPrompt = prompt;
+            String failedResponse = response;
+            transaction.executeWithoutResult(tx -> {
+                setAnalysisStatus(questionId, 3);
+                saveRecord(questionId, failedPrompt, failedResponse, 0, e.getMessage());
+            });
             log.warn("AI分析失败，questionId={}，异常类型={}", questionId, e.getClass().getSimpleName());
             if (e instanceof BusinessException businessException) throw businessException;
             throw new BusinessException(503, "AI分析服务暂时不可用");

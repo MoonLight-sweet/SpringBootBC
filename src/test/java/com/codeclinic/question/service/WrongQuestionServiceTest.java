@@ -71,6 +71,7 @@ class WrongQuestionServiceTest {
         service.update(42L, new WrongQuestionRequest("题目", null, "Java", "new", null, null, null, null));
         verify(analyses).update(isNull(), any(Wrapper.class));
         verify(knowledge).delete(any(Wrapper.class));
+        verify(mapper).resetSchedule(42L, 7L);
     }
 
     @Test
@@ -81,6 +82,19 @@ class WrongQuestionServiceTest {
         when(mapper.update(isNull(), any(Wrapper.class))).thenReturn(1);
         service.update(42L, new WrongQuestionRequest("题目", null, "Java", "code", null, null, null, "备注"));
         verifyNoInteractions(analyses, knowledge);
+        verify(mapper, never()).resetSchedule(anyLong(), anyLong());
+    }
+
+    @Test
+    void archivesOnlyWhenDeletionIsAllowed() {
+        when(mapper.selectOne(any())).thenReturn(question(1), question(2));
+        assertEquals(409, assertThrows(BusinessException.class, () -> service.delete(42L)).getCode());
+        verify(mapper, never()).archiveCounts(anyLong(), anyLong());
+        when(mapper.delete(any(Wrapper.class))).thenReturn(1);
+        service.delete(42L);
+        var order = inOrder(mapper);
+        order.verify(mapper).archiveCounts(42L, 7L);
+        order.verify(mapper).delete(any(Wrapper.class));
     }
 
     private WrongQuestion question(int status) {

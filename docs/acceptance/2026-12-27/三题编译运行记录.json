@@ -1,0 +1,71 @@
+[
+  {
+    "id": 1,
+    "code": "public class Main { public static void main(String[] args) { System.out.println(\"hi\"); } }",
+    "type": "语法错误",
+    "input": "public class Main { public static void main(String[] args) { System.out.println(\"hi\") } }",
+    "model": "qwen3:8b",
+    "advice": "注意每个独立语句必须以分号结尾，这是Java语法的基本要求。建议使用IDE开发工具，可以实时提示语法错误，提高调试效率。",
+    "reason": "Java语句必须以分号结尾，缺少分号导致编译失败",
+    "expected": "hi",
+    "location": "System.out.println(\"hi\")",
+    "knowledge": "[\"Java语句结束符分号\",\"控制台输出方法\",\"类和方法定义语法\"]",
+    "suggestion": "在println语句末尾添加分号",
+    "inputTest": {
+      "javac": 1,
+      "java": null,
+      "output": null
+    },
+    "codeTest": {
+      "javac": 0,
+      "java": 0,
+      "output": "hi"
+    }
+  },
+  {
+    "id": 2,
+    "code": "public class Main {\n    public static void main(String[] args) {\n        int[] arr = {1,2,3};\n        System.out.println(arr[arr.length-1]);\n    }\n}",
+    "type": "ArrayIndexOutOfBoundsException",
+    "input": "public class Main { public static void main(String[] args) { int[] arr = {1,2,3}; System.out.println(arr[3]); } }",
+    "model": "qwen3:8b",
+    "advice": "需要重点掌握数组索引的起始位置和长度计算方式，理解arr.length属性的使用场景，避免固定索引值导致的越界错误",
+    "reason": "数组索引越界，数组长度为3时有效索引范围是0-2，访问索引3导致越界",
+    "expected": "3",
+    "location": "System.out.println(arr[3]);",
+    "knowledge": "[\"数组索引范围\",\"数组长度属性\",\"越界异常类型\",\"数组元素访问方式\",\"基础语法结构\"]",
+    "suggestion": "使用arr[arr.length-1]获取最后一个元素",
+    "inputTest": {
+      "javac": 0,
+      "java": 1,
+      "output": ""
+    },
+    "codeTest": {
+      "javac": 0,
+      "java": 0,
+      "output": "3"
+    }
+  },
+  {
+    "id": 3,
+    "code": "public class Main {\n    public static void main(String[] args) {\n        int[] a={1,2,3};\n        int sum=0;\n        for(int i=0;i<a.length;i++) {\n            sum += a[i];\n        }\n        System.out.println(sum);\n    }\n}",
+    "type": "逻辑错误",
+    "input": "public class Main { public static void main(String[] args) { int[] a={1,2,3}; int sum=0; for(int i=0;i<a.length-1;i++) sum+=a[i]; System.out.println(sum); } }",
+    "model": "qwen3:8b",
+    "advice": "注意数组遍历时循环条件的正确性，应使用i < array.length确保访问所有元素。建议用打印语句调试循环次数，确认是否覆盖全部元素。",
+    "reason": "循环条件使用i < a.length-1导致只遍历到倒数第二个元素，遗漏最后一个元素3",
+    "expected": "6",
+    "location": "for循环的终止条件",
+    "knowledge": "[\"数组索引范围\",\"循环条件边界\",\"累加算法\",\"for循环结构\"]",
+    "suggestion": "将循环条件改为i < a.length，确保遍历所有数组元素",
+    "inputTest": {
+      "javac": 0,
+      "java": 0,
+      "output": "3"
+    },
+    "codeTest": {
+      "javac": 0,
+      "java": 0,
+      "output": "6"
+    }
+  }
+]

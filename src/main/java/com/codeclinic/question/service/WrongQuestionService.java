@@ -99,6 +99,7 @@ public class WrongQuestionService {
                 .set(changed, WrongQuestion::getStatus, 0).set(WrongQuestion::getUpdateTime, LocalDateTime.now()));
         if (updated != 1) throw new BusinessException(409, "错题正在分析或已被删除，请刷新后重试");
         if (changed) {
+            questionMapper.resetSchedule(id, CurrentUser.id());
             analysisMapper.update(null, Wrappers.<AiAnalysis>lambdaUpdate()
                     .eq(AiAnalysis::getWrongQuestionId, id).eq(AiAnalysis::getStatus, 1).set(AiAnalysis::getStatus, 0));
             knowledgeMapper.delete(Wrappers.<WrongQuestionKnowledge>lambdaQuery()
@@ -108,7 +109,12 @@ public class WrongQuestionService {
 
     @Transactional
     public void delete(Long id) {
-        WrongQuestion question = owned(id);
+        // 和分析任务、编辑操作锁定同一行，避免归档后又写入新结果。
+        WrongQuestion question = questionMapper.selectOne(Wrappers.<WrongQuestion>lambdaQuery()
+                .eq(WrongQuestion::getId, id).eq(WrongQuestion::getUserId, CurrentUser.id()).last("FOR UPDATE"));
+        if (question == null) throw new BusinessException(404, "错题不存在");
+        if (question.getStatus() == 1) throw new BusinessException(409, "错题正在分析，请稍后重试");
+        questionMapper.archiveCounts(id, CurrentUser.id());
         int deleted = questionMapper.delete(Wrappers.<WrongQuestion>lambdaQuery()
                 .eq(WrongQuestion::getId, question.getId()).eq(WrongQuestion::getUserId, CurrentUser.id())
                 .ne(WrongQuestion::getStatus, 1));

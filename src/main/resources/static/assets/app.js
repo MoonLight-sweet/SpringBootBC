@@ -112,7 +112,7 @@ async function renderOverview(){
             ${metric('folder-code','错题总数',s.totalQuestions,'累计归档错题')}
             ${metric('circle-check','已完成解析',s.analyzedQuestions,`完成率 ${s.completionRate}%`)}
             ${metric('clock-3','待解析错题',s.pendingQuestions,'等待 AI 诊断')}
-            ${metric('sparkles','累计解析次数',s.totalAnalyses,'历史模型调用')}
+            ${metric('sparkles','累计解析次数',s.totalAnalyses,`成功 ${s.successfulAnalyses} 次 · 失败 ${s.failedAnalyses} 次`)}
         </section>
         <div class="overview-grid">
             <section class="panel">
@@ -668,9 +668,9 @@ function groupKnowledge(list){
 }
 
 async function renderStats(){
-    const [s,list]=await Promise.all([api('/statistics'),api('/wrong-question?page=1&size=100')]);
-    const counts=list.records.reduce((m,q)=>{m[q.language||'其他']=(m[q.language||'其他']||0)+1;return m},{});
-    const max=Math.max(1,...Object.values(counts));
+    const s=await api('/statistics');
+    const languages=s.languageDistribution;
+    const max=Math.max(1,...languages.map(item=>item.count));
     const rate=Math.min(100,Number(s.completionRate)||0);
     $('#content').innerHTML=`
         ${pageHead('LEARNING ANALYTICS','学习统计','量化统计错题编程语言分布与 AI 诊断覆盖率，掌握整体复盘节奏。')}
@@ -678,7 +678,7 @@ async function renderStats(){
             ${metric('folder-code','错题总数',s.totalQuestions,'累计录入')}
             ${metric('circle-check','已解析错题',s.analyzedQuestions,`占比 ${s.completionRate}%`)}
             ${metric('clock-3','待处理错题',s.pendingQuestions,'等待复盘')}
-            ${metric('sparkles','解析总次数',s.totalAnalyses,'累计调用')}
+            ${metric('sparkles','累计解析次数',s.totalAnalyses,`成功 ${s.successfulAnalyses} 次 · 失败 ${s.failedAnalyses} 次`)}
         </section>
         <div class="stats-layout">
             <section class="panel chart-panel">
@@ -688,7 +688,7 @@ async function renderStats(){
                         <h2>错题编程语言分布</h2>
                     </div>
                 </div>
-                ${Object.keys(counts).length?`<div class="bar-list">${Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([name,count])=>`
+                ${languages.length?`<div class="bar-list">${languages.map(({language:name,count})=>`
                     <div class="bar-row">
                         <span class="bar-label">${esc(name)}</span>
                         <div class="bar-track"><i style="width:${count/max*100}%"></i></div>

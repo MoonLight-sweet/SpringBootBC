@@ -12,6 +12,14 @@ mvn spring-boot:run
 
 打开<http://localhost:8080>。
 
+## 统计与复习
+
+　　语言分布在数据库中按用户汇总全部现存错题。统计接口的languageDistribution返回各语言及数量。totalAnalyses为已结束解析任务的累计次数，等于successfulAnalyses与failedAnalyses之和。一次任务内部的重试合并计数，尚在处理的请求暂不计入。
+
+　　删除错题时，仅把成功和失败次数累加到deleted_analysis_counts，随题删除分析内容。升级前已经删除的记录无法追溯。默认启动会创建这张新表，若设置SQL_INIT_MODE=never，升级前需由有建表权限的账号执行src/main/resources/schema-mysql.sql中的该表建表语句。
+
+　　更改题目、代码或输入输出后，系统保留历史解析、复习记录和累计复习次数，重置连续记住次数，将该题设为立即复习。只修改学习笔记时保留当前解析和原复习时间。
+
 ## MySQL配置
 
 ```powershell

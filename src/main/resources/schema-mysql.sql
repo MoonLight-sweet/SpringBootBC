@@ -90,6 +90,14 @@ CREATE TABLE IF NOT EXISTS analysis_record (
     CONSTRAINT fk_record_question FOREIGN KEY (wrong_question_id) REFERENCES wrong_question(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 仅保留已删除错题的解析次数，原题、输入快照与模型响应仍随题删除。
+CREATE TABLE IF NOT EXISTS deleted_analysis_counts (
+    user_id BIGINT PRIMARY KEY,
+    succeeded BIGINT NOT NULL DEFAULT 0,
+    failed BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_deleted_counts_user FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS question_review (
     question_id BIGINT PRIMARY KEY,
     user_id BIGINT NOT NULL,

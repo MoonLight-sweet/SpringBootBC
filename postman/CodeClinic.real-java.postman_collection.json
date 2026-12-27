@@ -1,0 +1,429 @@
+{
+  "info": {
+    "name": "CodeClinic / real qwen3:8b / Java",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "注册Java",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/user/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"{{caseUser}}\", \"password\": \"{{casePass}}\", \"email\": \"{{caseUser}}@example.test\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('caseUser', 'cases' + Date.now());",
+              "pm.collectionVariables.set('casePass', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "登录Java",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/user/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"{{caseUser}}\", \"password\": \"{{casePass}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.collectionVariables.set('token',d.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "确认真实模型",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/analysis/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.test('确认真实模型',()=>pm.expect(Boolean(d.available && d.model==='qwen3:8b')).to.eql(true));",
+              "console.log('Model',d.model,d.available)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "录入编译错误",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/wrong-question",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"在控制台输出hi\", \"language\": \"Java\", \"description\": \"在控制台输出hi\", \"code\": \"public class Main { public static void main(String[] args) { System.out.println(\\\"hi\\\") } }\", \"errorMessage\": \"';' expected\", \"actualOutput\": \"编译失败\", \"expectedOutput\": \"hi\", \"userNote\": \"Java\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.collectionVariables.set('id',d);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "编译错误七项结果",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/wrong-question/{{id}}/analyze",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.test('编译错误七项结果',()=>pm.expect(Boolean(d && d.errorType && d.errorLocation && d.errorReason && d.suggestion && d.correctCode && d.knowledgePoints.length && d.learningAdvice && d.modelName==='qwen3:8b')).to.eql(true));",
+              "if(d) console.log('model',d.modelName,'type',d.errorType,'id',d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "编译错误历史快照",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/analysis/{{id}}/history",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.test('编译错误历史快照',()=>pm.expect(Boolean(d.length===1 && d[0].inputSnapshot && d[0].correctCode)).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "录入运行错误",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/wrong-question",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"输出数组的最后一项\", \"language\": \"Java\", \"description\": \"输出数组的最后一项\", \"code\": \"public class Main { public static void main(String[] args) { int[] arr = {1,2,3}; System.out.println(arr[3]); } }\", \"errorMessage\": \"ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3\", \"actualOutput\": \"运行中断\", \"expectedOutput\": \"3\", \"userNote\": \"Java\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.collectionVariables.set('id',d);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "运行错误七项结果",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/wrong-question/{{id}}/analyze",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.test('运行错误七项结果',()=>pm.expect(Boolean(d && d.errorType && d.errorLocation && d.errorReason && d.suggestion && d.correctCode && d.knowledgePoints.length && d.learningAdvice && d.modelName==='qwen3:8b')).to.eql(true));",
+              "if(d) console.log('model',d.modelName,'type',d.errorType,'id',d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "运行错误历史快照",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/analysis/{{id}}/history",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.test('运行错误历史快照',()=>pm.expect(Boolean(d.length===1 && d[0].inputSnapshot && d[0].correctCode)).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "录入逻辑错误",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/wrong-question",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"计算数组中全部元素的和\", \"language\": \"Java\", \"description\": \"计算数组中全部元素的和\", \"code\": \"public class Main { public static void main(String[] args) { int[] a={1,2,3}; int sum=0; for(int i=0;i<a.length-1;i++) sum+=a[i]; System.out.println(sum); } }\", \"errorMessage\": \"无报错\", \"actualOutput\": \"3\", \"expectedOutput\": \"6\", \"userNote\": \"Java\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.collectionVariables.set('id',d);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "逻辑错误七项结果",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/wrong-question/{{id}}/analyze",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.test('逻辑错误七项结果',()=>pm.expect(Boolean(d && d.errorType && d.errorLocation && d.errorReason && d.suggestion && d.correctCode && d.knowledgePoints.length && d.learningAdvice && d.modelName==='qwen3:8b')).to.eql(true));",
+              "if(d) console.log('model',d.modelName,'type',d.errorType,'id',d.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "逻辑错误历史快照",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/analysis/{{id}}/history",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.test('逻辑错误历史快照',()=>pm.expect(Boolean(d.length===1 && d[0].inputSnapshot && d[0].correctCode)).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "成功三次无失败",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/statistics",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const d=pm.response.json().data;",
+              "pm.test('成功三次无失败',()=>pm.expect(Boolean(d.totalAnalyses===3 && d.successfulAnalyses===3 && d.failedAnalyses===0 && d.completionRate===100)).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    }
+  ]
+}
