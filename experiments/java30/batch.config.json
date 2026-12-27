@@ -1,0 +1,21 @@
+{
+  "model": "qwen3:8b",
+  "think": false,
+  "options": {
+    "temperature": 0.2,
+    "num_ctx": 8192,
+    "num_predict": 640
+  },
+  "seed": 20261029,
+  "conditions": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "P5"
+  ],
+  "repeats": 2,
+  "manifest_sha256": "7e7643243e28526133d03bef1f454904358bf9b631eb1c6a3d7dba4073d10905",
+  "version": "five-v2-synthetic",
+  "prompt_suffix": "只输出要求的内容，简洁回答。修改代码请给出完整可编译的Main类，保留标准输入。"
+}

@@ -1,0 +1,44 @@
+{
+  "info": {
+    "name": "CodeClinic - local trial",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Trial page",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:18096/"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Trial page HTTP 200\", function(){pm.response.to.have.status(200)})",
+              "pm.test(\"Trial page response body\",function(){pm.expect(pm.response.text()).to.include(\"CodeClinic\")})"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anonymous profile",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:18096/api/user/info"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Anonymous profile HTTP 401\", function(){pm.response.to.have.status(401)})",
+              "pm.test(\"Anonymous profile response body\",function(){pm.expect(pm.response.json().code).to.eql(401)})"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
