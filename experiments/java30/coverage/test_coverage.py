@@ -48,6 +48,48 @@ class CoverageTests(unittest.TestCase):
                 self.assertEqual((folder/name).read_text(encoding="utf-8-sig"),
                                  (HERE/"results"/name).read_text(encoding="utf-8-sig"))
 
+    def test_advice_needs_more_than_a_verb(self):
+        obj = dict(errorLocation="(x+2)/2", errorReason="整数除法", suggestion="改为",
+                   correctCode="int z=1;", knowledgePoints=[])
+        text = json.dumps(obj)
+        self.assertEqual(evaluate(text, self.rules["J24"], original=True)["total"], 5)
+        self.assertEqual(evaluate(text, self.rules["J24"])["change"], 0)
+
+    def test_robustness_and_missing_sections(self):
+        from checks import load, run as check_controls
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            check_controls(folder)
+            for name in ("paired_passes.csv", "direction.csv", "controls.csv"):
+                self.assertEqual(load(folder/name), load(HERE/"results"/name))
+            checks = load(folder/"controls.csv")
+            self.assertEqual(len(checks), 26)
+            for item in checks:
+                self.assertEqual(item["n"], "60")
+                name = item["control"]
+                if name == "unchanged":
+                    self.assertEqual(item["changed_answers"], "0")
+                if name in ("colon", "heading", "language_tag"):
+                    expected = "60" if item["parser"] == "original" else "0"
+                    self.assertEqual(item["changed_answers"], expected)
+                if name in ("remove_advice", "empty_suggestion"):
+                    self.assertEqual(item["change"], "0")
+                if name in ("remove_code", "empty_correctCode"):
+                    self.assertEqual(item["code"], "0")
+
+    def test_program_counts_per_case_and_initial_disagreements(self):
+        from checks import load
+        pairs = load(HERE/"results"/"paired_passes.csv")
+        self.assertEqual([sum(int(r[g]) for r in pairs) for g in ("S1","S2","S3","S4","P5")],
+                         [6,36,33,39,56])
+        self.assertEqual(sum(int(r["P5_minus_S4"]) > 0 for r in pairs), 10)
+        self.assertEqual([r["case_id"] for r in pairs if int(r["P5_minus_S4"]) < 0], ["J18"])
+        counts = load(HERE/"results"/"direction.csv")
+        self.assertEqual(sum(int(r["both_one"]) for r in counts), 978)
+        self.assertEqual(sum(int(r["both_zero"]) for r in counts), 192)
+
+
+
     def test_unpaired_or_duplicate_data_rejected(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)

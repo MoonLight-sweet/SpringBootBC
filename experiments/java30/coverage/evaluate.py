@@ -9,7 +9,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 GROUPS = ("S4", "P5")
 ITEMS = ("location", "cause", "change", "code", "concept")
-BLOCK = re.compile(r"```java\s*\n(.*?)```", re.S | re.I)
+OLD_BLOCK = re.compile(r"```java\s*\n(.*?)```", re.S | re.I)
+BLOCK = re.compile(r"```(?:java)?[ \t]*\r?\n(.*?)```", re.S | re.I)
+HEADING = re.compile(r"(?:修改|修正)建议[ \t]*[:：]")
 
 
 def flatten(text):
@@ -17,7 +19,7 @@ def flatten(text):
     return re.sub(r"\s+|`|\*\*", "", text)
 
 
-def sections(text):
+def sections(text, *, original=False):
     # Only the representation parser varies. No condition or score is passed in.
     if text.lstrip().startswith("{"):
         obj = json.loads(text)
@@ -27,12 +29,15 @@ def sections(text):
         concept = "。".join([diagnostic, change] + obj.get("knowledgePoints", []))
         code = obj.get("correctCode", "")
     else:
-        plain = BLOCK.sub("", text)
+        block = OLD_BLOCK if original else BLOCK
+        plain = block.sub("", text)
+        if not original:
+            plain = HEADING.sub("修改建议：", plain, count=1)
         before, _, after = plain.partition("修改建议：")
         change = after.split("修改后的")[0]
         diagnostic = before + "。" + "。".join(after.split("修改后的")[1:])
         concept = plain
-        code = "\n".join(BLOCK.findall(text))
+        code = "\n".join(block.findall(text))
     return tuple(map(flatten, (diagnostic, change, concept))) + (code.strip(),)
 
 
@@ -44,8 +49,8 @@ def match(pattern, text):
     return "…" + snippet if snippet.startswith(("=", "+", "-", "@")) else snippet
 
 
-def evaluate(text, rules):
-    diagnostic, suggestion, concept, code = sections(text)
+def evaluate(text, rules, *, original=False):
+    diagnostic, suggestion, concept, code = sections(text, original=original)
     # Ignore scanner initialization/input alone when looking for a code example.
     substantive = re.sub(r"[^;\n{}]*(?:nextInt|new\s+(?:java\.util\.)?Scanner)\s*\([^;]*;", "", code)
     evidence = {
@@ -59,6 +64,8 @@ def evaluate(text, rules):
         if re.fullmatch(r"(?:无|不详|未知|待补充|未提供|无法判断|N/?A)[。.]?",section):
             for field in fields:
                 evidence[field] = ""
+    if not original and re.fullmatch(r"(?:改为|转换为|修改为|替换为)[。.]?", suggestion):
+        evidence["change"] = ""
     result = {k: int(bool(evidence[k])) for k in ITEMS}
     result["total"] = sum(result.values())
     result.update({k+"_excerpt": v for k, v in evidence.items()})
